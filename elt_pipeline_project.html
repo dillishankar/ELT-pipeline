@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Data ELT Pipeline — Project Report</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--bg2:#0d1117;--bg3:#111827;--card:#0f1521;
+  --border:rgba(56,189,248,0.1);--border2:rgba(56,189,248,0.22);
+  --accent:#38bdf8;--accent2:#818cf8;--accent3:#34d399;
+  --text:#dde4f0;--muted:#4b6080;--muted2:#7a90aa;
+  --tag-bg:rgba(56,189,248,0.08);--tag-text:#7dd3fc;
+  --mono:'IBM Plex Mono',monospace;
+  --head:'Outfit',sans-serif;
+  --body:'Space Grotesk',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.7}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(56,189,248,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.025) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0;
+}
+.wrap{max-width:860px;margin:0 auto;padding:64px 28px 100px;position:relative;z-index:1}
+
+/* HERO */
+.hero{text-align:center;margin-bottom:72px}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--tag-bg);border:1px solid var(--border2);
+  color:var(--tag-text);font-size:11px;font-family:var(--mono);
+  padding:5px 16px;border-radius:100px;margin-bottom:28px;
+  letter-spacing:0.1em;text-transform:uppercase;
+}
+.hero-badge i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 2s ease-in-out infinite;display:inline-block;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.hero h1{
+  font-family:var(--head);font-size:clamp(32px,5vw,52px);font-weight:700;
+  line-height:1.08;letter-spacing:-0.03em;
+  background:linear-gradient(140deg,#e8eef8 20%,#38bdf8 60%,#818cf8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:18px;
+}
+.hero-desc{color:var(--muted2);font-size:15px;max-width:520px;margin:0 auto 32px;font-weight:400;line-height:1.75}
+.hero-meta{display:flex;justify-content:center;gap:28px;flex-wrap:wrap}
+.meta-chip{font-family:var(--mono);font-size:11px;color:var(--muted2);display:flex;align-items:center;gap:6px}
+.meta-chip span{color:var(--accent)}
+
+/* SECTION LABEL */
+.sec-label{
+  font-family:var(--mono);font-size:10.5px;color:var(--accent);
+  text-transform:uppercase;letter-spacing:0.14em;
+  margin-bottom:20px;display:flex;align-items:center;gap:12px;
+}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* PIPELINE FLOW */
+.flow-bar{
+  display:flex;align-items:center;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:28px 20px;margin-bottom:56px;overflow-x:auto;
+}
+.flow-node{flex:1;min-width:110px;text-align:center}
+.node-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:10px;padding:10px;width:100%}
+.node-ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.n1 .node-ico{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25)}
+.n2 .node-ico{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25)}
+.n3 .node-ico{background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.25)}
+.n4 .node-ico{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.25)}
+.node-ico svg{width:20px;height:20px}
+.node-title{font-family:var(--head);font-size:13px;font-weight:600;color:var(--text)}
+.node-sub{font-family:var(--mono);font-size:10px;color:var(--muted2);margin-top:2px}
+.flow-arr{flex-shrink:0;padding:0 6px;color:var(--muted);font-size:16px;line-height:1}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:24px;margin-bottom:48px}
+.step-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color 0.2s}
+.step-card:hover{border-color:var(--border2)}
+.step-head{display:flex;align-items:center;gap:16px;padding:20px 24px;border-bottom:1px solid var(--border)}
+.step-num{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:500;flex-shrink:0}
+.sn1{background:rgba(52,211,153,0.1);color:#34d399;border:1px solid rgba(52,211,153,0.25)}
+.sn2{background:rgba(56,189,248,0.1);color:#38bdf8;border:1px solid rgba(56,189,248,0.25)}
+.sn3{background:rgba(129,140,248,0.1);color:#818cf8;border:1px solid rgba(129,140,248,0.25)}
+.step-title{font-family:var(--head);font-size:17px;font-weight:600;color:var(--text)}
+.step-sub{font-family:var(--mono);font-size:11px;color:var(--muted2);margin-top:3px}
+.step-body{padding:22px 24px}
+.step-desc{font-size:14px;color:var(--muted2);margin-bottom:18px;line-height:1.75}
+code{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.15);padding:1px 7px;border-radius:4px;font-family:var(--mono);font-size:12px;color:var(--accent)}
+
+/* ── MOCK WINDOW SHELL (shared) ── */
+.mock-window{border-radius:10px;overflow:hidden;border:1px solid #2d3748;font-family:'IBM Plex Mono',monospace}
+.win-bar{background:#2d3748;padding:7px 12px;display:flex;align-items:center;gap:6px}
+.win-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.win-url{flex:1;background:#1a202c;color:#a0aec0;font-size:10px;padding:3px 10px;border-radius:4px;margin:0 10px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-tabs{background:#4a5568;display:flex}
+.win-tab{padding:5px 11px;font-size:9.5px;color:#cbd5e0;cursor:default;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+.win-tab.active{background:#718096;color:#fff}
+.win-body{display:flex}
+.win-sidebar{background:#edf2f7;width:145px;flex-shrink:0;border-right:1px solid #cbd5e0;padding:6px 0;overflow:hidden}
+.si{padding:3px 8px;font-size:9px;color:#2d3748;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.si.db{color:#4a5568;font-weight:600;padding-top:5px}
+.si.act{background:#bee3f8;color:#2b6cb0;font-weight:600}
+.si.i{padding-left:16px}
+.si.ii{padding-left:24px}
+.win-content{flex:1;background:#fffffe;padding:10px 12px;overflow:hidden;min-width:0}
+.alert-g{background:#c6f6d5;border:1px solid #9ae6b4;border-radius:4px;padding:7px 10px;font-size:9px;color:#276749;margin-bottom:8px;line-height:1.55;font-family:'IBM Plex Mono',monospace}
+.blabel{font-size:8.5px;color:#718096;margin-bottom:3px;text-transform:uppercase;letter-spacing:0.07em;font-family:'IBM Plex Mono',monospace}
+.bsql{background:#f7fafc;border:1px solid #e2e8f0;border-radius:3px;padding:5px 8px;font-size:9px;color:#2d3748;line-height:1.65;margin-bottom:7px;font-family:'IBM Plex Mono',monospace}
+.braw{background:#f7fafc;border:1px solid #e2e8f0;border-radius:3px;padding:5px 7px;font-size:8.5px;color:#4a5568;line-height:1.55;font-family:'IBM Plex Mono',monospace;max-height:65px;overflow:hidden}
+.win-footer{background:#edf2f7;padding:4px 10px;font-size:8.5px;color:#718096;border-top:1px solid #cbd5e0;font-family:'IBM Plex Mono',monospace}
+
+/* SELECT toolbar */
+.sel-toolbar{background:#e2e8f0;padding:5px 10px;border-bottom:1px solid #cbd5e0;display:flex;align-items:center;gap:6px;font-size:9px;font-family:'IBM Plex Mono',monospace;color:#4a5568;flex-wrap:wrap}
+.sel-toolbar s{background:#cbd5e0;padding:2px 8px;border-radius:3px;border:1px solid #b2bec3;text-decoration:none;color:#2d3748;cursor:default}
+.sel-toolbar s.hl{background:#3182ce;color:#fff;border-color:#2b6cb0}
+.sel-sql{padding:6px 10px;background:#fffffe;border-bottom:1px solid #e2e8f0;font-size:9.5px;line-height:1.65;font-family:'IBM Plex Mono',monospace}
+.skw{color:#3730a3}.scol{color:#065f46}.snum{color:#92400e}
+.res-wrap{overflow-x:auto}
+.res-table{width:100%;border-collapse:collapse;font-size:9px;font-family:'IBM Plex Mono',monospace}
+.res-table th{background:#dbeafe;color:#1e3a5f;padding:5px 8px;text-align:left;border:1px solid #bfdbfe;font-size:8px;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap}
+.res-table td{padding:4px 8px;border:1px solid #e8edf5;color:#1a202c;white-space:nowrap}
+.res-table tr:nth-child(even) td{background:#f0f4f8}
+.sel-foot{background:#dbeafe;padding:4px 10px;font-size:8.5px;color:#1e3a5f;border-top:1px solid #bfdbfe;font-family:'IBM Plex Mono',monospace}
+
+/* SQL editor mock (Step 3 top panel) */
+.sql-editor-mock{background:#fffffe;border-bottom:1px solid #e2e8f0;padding:6px 10px;font-size:9.5px;line-height:1.7;font-family:'IBM Plex Mono',monospace}
+.ln{color:#a0aec0;display:inline-block;width:22px;text-align:right;margin-right:8px;user-select:none}
+.ekw{color:#3730a3}.ecol{color:#065f46}.estr{color:#92400e}.efn{color:#0369a1}
+
+/* SQL code block */
+.sql-block{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.sql-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);background:rgba(56,189,248,0.03)}
+.sql-dots{display:flex;gap:5px}
+.sql-dots b{width:10px;height:10px;border-radius:50%;display:inline-block}
+.sql-lang{font-family:var(--mono);font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em}
+pre{padding:16px 20px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.9}
+.kw{color:#818cf8}.fn{color:#38bdf8}.col{color:#34d399}.str{color:#fbbf24}.alias{color:#f9a8d4}.cmt{color:#2e4a66}
+
+/* OUTCOME GRID */
+.outcome-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+.outcome-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.oc-label{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px}
+.oc-val{font-family:var(--head);font-size:14px;font-weight:500;color:var(--text)}
+
+/* divider between two mocks in step 3 */
+.mock-gap{height:16px}
+
+/* CONCLUSION */
+.conclusion{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;position:relative;overflow:hidden}
+.conclusion::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#34d399,#38bdf8,#818cf8)}
+.conclusion h3{font-family:var(--head);font-size:20px;font-weight:700;margin-bottom:12px}
+.conclusion p{color:var(--muted2);font-size:14.5px;line-height:1.85}
+.tech-stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tech-tag{padding:4px 13px;border-radius:6px;font-family:var(--mono);font-size:11px}
+.tc{background:var(--tag-bg);color:var(--tag-text);border:1px solid rgba(56,189,248,0.2)}
+.tg{background:rgba(52,211,153,0.08);color:#6ee7b7;border:1px solid rgba(52,211,153,0.2)}
+.tp{background:rgba(129,140,248,0.08);color:#c4b5fd;border:1px solid rgba(129,140,248,0.2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge"><i></i>Mini Project Report</div>
+  <h1>Sales Data Preparation<br>using ELT Pipeline</h1>
+  <p class="hero-desc">Designing an end-to-end pipeline to extract raw CSV data, load it into MySQL, and transform it with SQL into clean, analysis-ready data.</p>
+  <div class="hero-meta">
+    <div class="meta-chip"><span>Tool</span> MySQL / phpMyAdmin</div>
+    <div class="meta-chip"><span>Type</span> ELT Pipeline</div>
+    <div class="meta-chip"><span>Domain</span> Data Engineering</div>
+  </div>
+</div>
+
+<!-- PIPELINE FLOW -->
+<div class="sec-label">Pipeline Architecture</div>
+<div class="flow-bar">
+  <div class="flow-node n1">
+    <div class="node-wrap">
+      <div class="node-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <div class="node-title">Extract</div>
+      <div class="node-sub">Raw CSV File</div>
+    </div>
+  </div>
+  <div class="flow-arr">→</div>
+  <div class="flow-node n2">
+    <div class="node-wrap">
+      <div class="node-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      </div>
+      <div class="node-title">Load</div>
+      <div class="node-sub">MySQL / phpMyAdmin</div>
+    </div>
+  </div>
+  <div class="flow-arr">→</div>
+  <div class="flow-node n3">
+    <div class="node-wrap">
+      <div class="node-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <div class="node-title">Transform</div>
+      <div class="node-sub">SQL Queries</div>
+    </div>
+  </div>
+  <div class="flow-arr">→</div>
+  <div class="flow-node n4">
+    <div class="node-wrap">
+      <div class="node-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="node-title">Clean Data</div>
+      <div class="node-sub">Analysis Ready</div>
+    </div>
+  </div>
+</div>
+
+<!-- STEPS -->
+<div class="sec-label">Step-by-Step Process</div>
+<div class="steps">
+
+  <!-- STEP 1: Raw Data Import -->
+  <div class="step-card">
+    <div class="step-head">
+      <div class="step-num sn1">01</div>
+      <div>
+        <div class="step-title">Raw Data Import</div>
+        <div class="step-sub">Extract — CSV loaded into MySQL via phpMyAdmin import utility</div>
+      </div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">The raw sales CSV file was imported into MySQL using phpMyAdmin's built-in import wizard. Since the CSV contained no column headers, MySQL auto-assigned generic labels <code>COL 1</code> through <code>COL 7</code>, creating the staging table <code>sales_dataset</code> inside the <code>sales_project</code> schema.</p>
+
+      <div class="mock-window">
+        <div class="win-bar">
+          <div class="win-dot" style="background:#ff5f57"></div>
+          <div class="win-dot" style="background:#febc2e"></div>
+          <div class="win-dot" style="background:#28c840"></div>
+          <div class="win-url">localhost/phpmyadmin/import.php?db=sales_project&table=sales_dataset</div>
+        </div>
+        <div class="win-tabs">
+          <div class="win-tab">Structure</div><div class="win-tab">SQL</div>
+          <div class="win-tab active">Import</div><div class="win-tab">Export</div>
+          <div class="win-tab">Operations</div><div class="win-tab">Privileges</div>
+        </div>
+        <div class="win-body">
+          <div class="win-sidebar">
+            <div class="si db">elt_project</div>
+            <div class="si db">phpmyadmin</div>
+            <div class="si db" style="color:#2b6cb0">sales_project</div>
+            <div class="si i">Tables</div>
+            <div class="si ii">clean_sales</div>
+            <div class="si ii act">sales_dataset</div>
+            <div class="si i">Views</div>
+            <div class="si i">Stored Procedures</div>
+            <div class="si i">Functions</div>
+            <div class="si db">test</div>
+          </div>
+          <div class="win-content">
+            <div class="alert-g">
+              &#10003; Import has been successfully finished. 2 queries executed.<br>
+              <span style="color:#2f855a">The following structures have either been created or altered. Change any of its settings by clicking the corresponding "Options" link.</span>
+            </div>
+            <div class="blabel">Executed SQL</div>
+            <div class="bsql">LOAD DATA INFILE 'sales.csv'<br>INTO TABLE <span style="color:#065f46">sales_dataset</span><br>FIELDS TERMINATED BY ',';<br><span style="color:#718096">-- MySQL is already read with a result session (Query took 0.1939 seconds)</span></div>
+            <div class="blabel">Raw CSV Preview (first rows)</div>
+            <div class="braw">'1001','Tablet','Electronics','11060','3','22-04-2024','Mumbai'<br>'1002','Camera','Electronics','38264','5','17-12-2024','Hyderabad'<br>'1003','Laptop','Electronics','3294','1','11-07-2024','Delhi'<br>'1004','Camera','Electronics','46131','2','11-03-2024','Delhi'</div>
+          </div>
+        </div>
+        <div class="win-footer">Schema: sales_project &nbsp;|&nbsp; Table: sales_dataset &nbsp;|&nbsp; 300 rows inserted successfully</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Load Data Check -->
+  <div class="step-card">
+    <div class="step-head">
+      <div class="step-num sn2">02</div>
+      <div>
+        <div class="step-title">Load Data Check</div>
+        <div class="step-sub">Verify — select * from sales_dataset;</div>
+      </div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">After loading, a full table scan was executed to verify all 300 rows were correctly imported and to inspect the raw column structure prior to transformation. This confirmed staging data was intact across all 7 columns before any SQL transformation was applied.</p>
+
+      <div class="mock-window">
+        <div class="win-bar">
+          <div class="win-dot" style="background:#ff5f57"></div>
+          <div class="win-dot" style="background:#febc2e"></div>
+          <div class="win-dot" style="background:#28c840"></div>
+          <div class="win-url">localhost/phpmyadmin/?db=sales_project&table=sales_dataset&pos=0</div>
+        </div>
+        <div class="win-tabs">
+          <div class="win-tab">Structure</div><div class="win-tab active">SQL</div>
+          <div class="win-tab">Browse</div><div class="win-tab">Insert</div>
+          <div class="win-tab">Export</div><div class="win-tab">Operations</div>
+        </div>
+        <div class="win-body">
+          <div class="win-sidebar">
+            <div class="si db">SCHEMAS</div>
+            <div class="si db">elt_project</div>
+            <div class="si db">phpmyadmin</div>
+            <div class="si db" style="color:#2b6cb0">sales_project</div>
+            <div class="si i">Tables</div>
+            <div class="si ii">clean_sales</div>
+            <div class="si ii act">sales_dataset</div>
+            <div class="si i">Views</div>
+            <div class="si i">Stored Procedures</div>
+            <div class="si i">Functions</div>
+            <div class="si db">test</div>
+          </div>
+          <div class="win-content" style="padding:0;display:flex;flex-direction:column">
+            <div class="sel-toolbar">
+              <s class="hl">Result Grid</s><s>Filter Rows</s><s>Export</s><s>Wrap Cell Content</s>
+              <span style="margin-left:auto;color:#718096">Limit to 1000 rows &nbsp;▼</span>
+            </div>
+            <div class="sel-sql" style="padding:6px 10px">
+              <span style="color:#a0aec0">381</span>&nbsp; <span class="skw">use</span> <span class="scol">sales_project</span>;<br>
+              <span style="color:#a0aec0">382</span>&nbsp; <span class="skw">select</span> * <span class="skw">from</span> <span class="scol">sales_dataset</span>;<br>
+              <span style="color:#a0aec0;font-size:9px;margin-left:20px">300 rows &nbsp;|&nbsp; Duration: 0.003 sec</span>
+            </div>
+            <div class="res-wrap">
+              <table class="res-table">
+                <thead>
+                  <tr><th>order_id</th><th>product</th><th>category</th><th>price</th><th>quantity</th><th>date</th><th>city</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1001</td><td>Tablet</td><td>Electronics</td><td>11060</td><td>3</td><td>22-04-2024</td><td>Mumbai</td></tr>
+                  <tr><td>1002</td><td>Camera</td><td>Electronics</td><td>38264</td><td>5</td><td>17-12-2024</td><td>Hyderabad</td></tr>
+                  <tr><td>1003</td><td>Laptop</td><td>Electronics</td><td>3294</td><td>1</td><td>11-07-2024</td><td>Delhi</td></tr>
+                  <tr><td>1004</td><td>Camera</td><td>Electronics</td><td>46131</td><td>2</td><td>11-03-2024</td><td>Delhi</td></tr>
+                  <tr><td>1005</td><td>Headphones</td><td>Accessories</td><td>40446</td><td>4</td><td>10-03-2024</td><td>Hyderabad</td></tr>
+                  <tr><td>1006</td><td>Phone</td><td>Electronics</td><td>31755</td><td>3</td><td>23-12-2024</td><td>Chennai</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="sel-foot">Showing rows 0 – 5 (300 total) &nbsp;|&nbsp; Query took 0.003 sec</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Transform -->
+  <div class="step-card">
+    <div class="step-head">
+      <div class="step-num sn3">03</div>
+      <div>
+        <div class="step-title">Main ELT — Transform</div>
+        <div class="step-sub">CREATE TABLE clean_sales AS SELECT ...</div>
+      </div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">The core transformation step. Generic column labels were renamed to descriptive field names, a computed <code>total_amount</code> column was derived from price × quantity, and the date string was properly parsed into a <code>DATE</code> type via <code>STR_TO_DATE()</code>. Results were verified with <code>SELECT * FROM clean_sales</code> confirming the new structured schema.</p>
+
+      <!-- SQL Code Block -->
+      <div class="sql-block">
+        <div class="sql-hdr">
+          <div class="sql-dots">
+            <b style="background:#ff5f57"></b>
+            <b style="background:#febc2e"></b>
+            <b style="background:#28c840"></b>
+          </div>
+          <div class="sql-lang">MySQL — Transform Query</div>
+        </div>
+        <pre><span class="kw">CREATE TABLE</span> <span class="col">clean_sales</span> <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+  <span class="col">`COL 1`</span>  <span class="kw">AS</span> <span class="alias">order_id</span>,
+  <span class="col">`COL 2`</span>  <span class="kw">AS</span> <span class="alias">product</span>,
+  <span class="col">`COL 3`</span>  <span class="kw">AS</span> <span class="alias">category</span>,
+  <span class="col">`COL 4`</span>  <span class="kw">AS</span> <span class="alias">price</span>,
+  <span class="col">`COL 5`</span>  <span class="kw">AS</span> <span class="alias">quantity</span>,
+  (<span class="col">`COL 4`</span> * <span class="col">`COL 5`</span>)  <span class="kw">AS</span> <span class="alias">total_amount</span>,   <span class="cmt">-- derived field</span>
+  <span class="fn">STR_TO_DATE</span>(<span class="col">`COL 6`</span>, <span class="str">'%d-%m-%Y'</span>)  <span class="kw">AS</span> <span class="alias">order_date</span>,
+  <span class="col">`COL 7`</span>  <span class="kw">AS</span> <span class="alias">city</span>
+<span class="kw">FROM</span> <span class="col">sales_dataset</span>;</pre>
+      </div>
+
+      <!-- Mock: SQL Editor showing query execution + clean_sales result -->
+      <div class="mock-window">
+        <div class="win-bar">
+          <div class="win-dot" style="background:#ff5f57"></div>
+          <div class="win-dot" style="background:#febc2e"></div>
+          <div class="win-dot" style="background:#28c840"></div>
+          <div class="win-url">localhost/phpmyadmin/?db=sales_project&sql=CREATE+TABLE+clean_sales</div>
+        </div>
+        <div class="win-tabs">
+          <div class="win-tab">Structure</div><div class="win-tab active">SQL</div>
+          <div class="win-tab">Browse</div><div class="win-tab">Insert</div>
+          <div class="win-tab">Export</div><div class="win-tab">Operations</div>
+        </div>
+        <div class="win-body">
+          <div class="win-sidebar">
+            <div class="si db">SCHEMAS</div>
+            <div class="si db">elt_project</div>
+            <div class="si db">phpmyadmin</div>
+            <div class="si db" style="color:#2b6cb0">sales_project</div>
+            <div class="si i">Tables</div>
+            <div class="si ii act">clean_sales</div>
+            <div class="si ii">sales_dataset</div>
+            <div class="si i">Views</div>
+            <div class="si i">Stored Procedures</div>
+            <div class="si i">Functions</div>
+            <div class="si db">test</div>
+          </div>
+          <div class="win-content" style="padding:0;display:flex;flex-direction:column">
+            <!-- SQL Editor pane (lines 395–399 from reference) -->
+            <div class="sel-toolbar">
+              <s class="hl">Result Grid</s><s>Filter Rows</s><s>Export</s><s>Wrap Cell Content</s>
+              <span style="margin-left:auto;color:#718096">Limit to 1000 rows &nbsp;▼</span>
+            </div>
+            <div class="sql-editor-mock">
+              <span class="ln">395</span><span class="ekw">  </span>&nbsp;&nbsp;&nbsp;&nbsp;(<span class="ecol">`COL 4`</span> * <span class="ecol">`COL 5`</span>) <span class="ekw">AS</span> <span style="color:#7c3aed">total_amount</span>,<br>
+              <span class="ln">396</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="efn">STR_TO_DATE</span>(<span class="ecol">`COL 6`</span>, <span class="estr">'%d-%m-%Y'</span>) <span class="ekw">AS</span> <span style="color:#7c3aed">order_date</span>,<br>
+              <span class="ln">397</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="ecol">`COL 7`</span> <span class="ekw">AS</span> <span style="color:#7c3aed">city</span><br>
+              <span class="ln">398</span><span class="ekw">FROM</span> <span class="ecol">sales_dataset</span>;<br>
+              <span class="ln">399</span><span class="ekw">SELECT</span> * <span class="ekw">FROM</span> <span class="ecol">clean_sales</span>;
+            </div>
+            <!-- Result table: clean_sales with total_amount + order_date -->
+            <div style="padding:5px 10px 3px;background:#f0f4f8;border-bottom:1px solid #e2e8f0;font-size:8.5px;font-family:'IBM Plex Mono',monospace;color:#4a5568">
+              <s style="background:#3182ce;color:#fff;padding:2px 8px;border-radius:3px;border:none;font-size:8.5px">Result Grid</s>&nbsp;
+              <s style="background:#cbd5e0;color:#2d3748;padding:2px 8px;border-radius:3px;border:none;font-size:8.5px;cursor:default">Filter Rows</s>&nbsp;
+              <s style="background:#cbd5e0;color:#2d3748;padding:2px 8px;border-radius:3px;border:none;font-size:8.5px;cursor:default">Export</s>&nbsp;
+              <s style="background:#cbd5e0;color:#2d3748;padding:2px 8px;border-radius:3px;border:none;font-size:8.5px;cursor:default">Wrap Cell Content</s>
+            </div>
+            <div class="res-wrap">
+              <table class="res-table">
+                <thead>
+                  <tr>
+                    <th>order_id</th><th>product</th><th>category</th>
+                    <th>price</th><th>quantity</th><th>total_amount</th>
+                    <th>order_date</th><th>city</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>1001</td><td>Tablet</td><td>Electronics</td><td>11060</td><td>3</td><td style="color:#065f46;font-weight:500">33180</td><td>2024-04-22</td><td>Mumbai</td></tr>
+                  <tr><td>1002</td><td>Camera</td><td>Electronics</td><td>38264</td><td>5</td><td style="color:#065f46;font-weight:500">191320</td><td>2024-12-17</td><td>Hyderabad</td></tr>
+                  <tr><td>1003</td><td>Laptop</td><td>Electronics</td><td>3294</td><td>1</td><td style="color:#065f46;font-weight:500">3294</td><td>2024-07-11</td><td>Delhi</td></tr>
+                  <tr><td>1004</td><td>Camera</td><td>Electronics</td><td>46131</td><td>2</td><td style="color:#065f46;font-weight:500">92262</td><td>2024-03-11</td><td>Delhi</td></tr>
+                  <tr><td>1005</td><td>Headphones</td><td>Accessories</td><td>40446</td><td>4</td><td style="color:#065f46;font-weight:500">161784</td><td>2024-03-10</td><td>Hyderabad</td></tr>
+                  <tr><td>1006</td><td>Phone</td><td>Electronics</td><td>31755</td><td>3</td><td style="color:#065f46;font-weight:500">95265</td><td>2024-12-23</td><td>Chennai</td></tr>
+                  <tr><td>1007</td><td>Phone</td><td>Electronics</td><td>33791</td><td>4</td><td style="color:#065f46;font-weight:500">135164</td><td>2024-08-09</td><td>Delhi</td></tr>
+                  <tr><td>1008</td><td>Camera</td><td>Electronics</td><td>43630</td><td>4</td><td style="color:#065f46;font-weight:500">174520</td><td>2024-04-12</td><td>Mumbai</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="sel-foot">Table: clean_sales &nbsp;|&nbsp; 300 rows &nbsp;|&nbsp; 8 columns &nbsp;|&nbsp; Query took 0.0041 sec</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="outcome-grid">
+        <div class="outcome-card">
+          <div class="oc-label">Column Rename</div>
+          <div class="oc-val">COL 1–7 mapped to descriptive names</div>
+        </div>
+        <div class="outcome-card">
+          <div class="oc-label">Derived Field</div>
+          <div class="oc-val">price × quantity = total_amount</div>
+        </div>
+        <div class="outcome-card">
+          <div class="oc-label">Date Parsing</div>
+          <div class="oc-val">String to DATE via STR_TO_DATE</div>
+        </div>
+        <div class="outcome-card">
+          <div class="oc-label">Output Table</div>
+          <div class="oc-val">clean_sales — analysis ready</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- CONCLUSION -->
+<div class="conclusion">
+  <h3>Conclusion</h3>
+  <p>Built a complete ELT pipeline — extracting raw CSV data, loading it into MySQL as a staging table, and transforming it using SQL by fixing column structures, handling data quality issues, and creating calculated fields to prepare clean data for analysis. The final <strong style="color:var(--accent3)">clean_sales</strong> table is structured and ready for downstream reporting or visualization.</p>
+  <div class="tech-stack">
+    <span class="tech-tag tc">MySQL</span>
+    <span class="tech-tag tc">phpMyAdmin</span>
+    <span class="tech-tag tg">STR_TO_DATE</span>
+    <span class="tech-tag tg">Data Cleaning</span>
+    <span class="tech-tag tp">ELT Pipeline</span>
+    <span class="tech-tag tp">Feature Engineering</span>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
